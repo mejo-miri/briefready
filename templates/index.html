@@ -49,7 +49,7 @@
         });
         const data = await res.json();
         if (!res.ok) { err.textContent = data.error || "Something went wrong."; return; }
-        out.textContent = "Received: " + data.original;
+        out.textContent = JSON.stringify(data, null, 2);
       } catch (e) {
         err.textContent = "Could not reach the server.";
       }
