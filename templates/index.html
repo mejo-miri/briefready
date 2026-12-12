@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BriefReady</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f5f7fa; color: #1f2937; }
+    header { background: #1f3a5f; color: #fff; padding: 16px 24px; }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 4px 0 0; font-size: 14px; opacity: .85; }
+    main { display: flex; gap: 16px; padding: 16px 24px; flex-wrap: wrap; }
+    section { flex: 1 1 380px; background: #fff; border: 1px solid #d5dde6; border-radius: 8px; padding: 16px; }
+    h2 { margin-top: 0; font-size: 16px; color: #1f3a5f; }
+    textarea { width: 100%; min-height: 220px; padding: 10px; font-size: 14px; box-sizing: border-box; }
+    button { background: #2a7f8e; color: #fff; border: 0; padding: 10px 18px; border-radius: 6px; font-size: 14px; cursor: pointer; margin-top: 10px; }
+    #error { color: #b91c1c; margin-top: 8px; }
+    #result { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BriefReady</h1>
+    <p>Paste a project request and get a clear draft brief.</p>
+  </header>
+  <main>
+    <section>
+      <h2>Original request</h2>
+      <textarea id="request" placeholder="Paste the client's project request here..."></textarea>
+      <button id="analyze">Review request</button>
+      <div id="error"></div>
+    </section>
+    <section>
+      <h2>Review</h2>
+      <div id="result">Your review will appear here.</div>
+    </section>
+  </main>
+  <script>
+    document.getElementById("analyze").addEventListener("click", async () => {
+      const text = document.getElementById("request").value;
+      const err = document.getElementById("error");
+      const out = document.getElementById("result");
+      err.textContent = "";
+      try {
+        const res = await fetch("/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ request: text })
+        });
+        const data = await res.json();
+        if (!res.ok) { err.textContent = data.error || "Something went wrong."; return; }
+        out.textContent = "Received: " + data.original;
+      } catch (e) {
+        err.textContent = "Could not reach the server.";
+      }
+    });
+  </script>
+</body>
+</html>
