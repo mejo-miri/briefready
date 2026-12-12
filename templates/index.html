@@ -9,13 +9,24 @@
     header { background: #1f3a5f; color: #fff; padding: 16px 24px; }
     header h1 { margin: 0; font-size: 22px; }
     header p { margin: 4px 0 0; font-size: 14px; opacity: .85; }
-    main { display: flex; gap: 16px; padding: 16px 24px; flex-wrap: wrap; }
+    main { display: flex; gap: 16px; padding: 16px 24px; flex-wrap: wrap; align-items: flex-start; }
     section { flex: 1 1 380px; background: #fff; border: 1px solid #d5dde6; border-radius: 8px; padding: 16px; }
     h2 { margin-top: 0; font-size: 16px; color: #1f3a5f; }
+    h3 { font-size: 14px; margin: 16px 0 6px; color: #1f3a5f; }
     textarea { width: 100%; min-height: 220px; padding: 10px; font-size: 14px; box-sizing: border-box; }
     button { background: #2a7f8e; color: #fff; border: 0; padding: 10px 18px; border-radius: 6px; font-size: 14px; cursor: pointer; margin-top: 10px; }
+    button:disabled { opacity: .6; cursor: wait; }
     #error { color: #b91c1c; margin-top: 8px; }
-    #result { white-space: pre-wrap; }
+    .item { border: 1px solid #d5dde6; border-left-width: 5px; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
+    .item.confirmed { border-left-color: #15803d; }
+    .item.unclear { border-left-color: #b45309; }
+    .item.missing { border-left-color: #b91c1c; }
+    .badge { display: inline-block; font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; margin-right: 6px; background: #eef3f8; }
+    .cat { font-size: 12px; color: #6b7280; }
+    .quote { font-style: italic; color: #374151; margin-top: 4px; font-size: 13px; }
+    .note { font-size: 12px; color: #6b7280; margin-top: 10px; }
+    ol { padding-left: 20px; }
+    li { margin-bottom: 6px; }
   </style>
 </head>
 <body>
@@ -36,11 +47,51 @@
     </section>
   </main>
   <script>
+    const LABELS = { confirmed: "Confirmed", unclear: "Unclear", missing: "Missing" };
+
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      return e;
+    }
+
+    function render(data) {
+      const out = document.getElementById("result");
+      out.replaceChildren();
+      ["confirmed", "unclear", "missing"].forEach(status => {
+        const group = data.items.filter(i => i.status === status);
+        out.appendChild(el("h3", "", LABELS[status] + " (" + group.length + ")"));
+        if (group.length === 0) out.appendChild(el("div", "note", "Nothing in this group."));
+        group.forEach(i => {
+          const box = el("div", "item " + status);
+          const top = el("div");
+          top.appendChild(el("span", "badge", LABELS[status]));
+          top.appendChild(document.createTextNode(i.point || ""));
+          box.appendChild(top);
+          box.appendChild(el("div", "cat", (i.category || "").replace("_", " ")));
+          if (i.quote) box.appendChild(el("div", "quote", "\u201c" + i.quote + "\u201d"));
+          out.appendChild(box);
+        });
+      });
+      out.appendChild(el("h3", "", "Questions for the client"));
+      const ol = el("ol");
+      (data.questions || []).forEach(q => {
+        ol.appendChild(el("li", "", "[" + (q.priority || "").toUpperCase() + "] " + q.question));
+      });
+      out.appendChild(ol);
+      if (data.removed > 0) {
+        out.appendChild(el("div", "note", data.removed + " unsupported item(s) were removed because their quote was not found in the original request."));
+      }
+    }
+
     document.getElementById("analyze").addEventListener("click", async () => {
+      const btn = document.getElementById("analyze");
       const text = document.getElementById("request").value;
       const err = document.getElementById("error");
-      const out = document.getElementById("result");
       err.textContent = "";
+      btn.disabled = true;
+      btn.textContent = "Reviewing...";
       try {
         const res = await fetch("/analyze", {
           method: "POST",
@@ -49,9 +100,12 @@
         });
         const data = await res.json();
         if (!res.ok) { err.textContent = data.error || "Something went wrong."; return; }
-        out.textContent = JSON.stringify(data, null, 2);
+        render(data);
       } catch (e) {
         err.textContent = "Could not reach the server.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Review request";
       }
     });
   </script>
