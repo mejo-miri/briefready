@@ -11,10 +11,13 @@
     header p { margin: 4px 0 0; font-size: 14px; opacity: .85; }
     main { display: flex; gap: 16px; padding: 16px 24px; flex-wrap: wrap; align-items: flex-start; }
     section { flex: 1 1 380px; background: #fff; border: 1px solid #d5dde6; border-radius: 8px; padding: 16px; }
+    section.wide { flex: 1 1 100%; }
     h2 { margin-top: 0; font-size: 16px; color: #1f3a5f; }
     h3 { font-size: 14px; margin: 16px 0 6px; color: #1f3a5f; }
-    textarea { width: 100%; min-height: 220px; padding: 10px; font-size: 14px; box-sizing: border-box; }
-    button { background: #2a7f8e; color: #fff; border: 0; padding: 10px 18px; border-radius: 6px; font-size: 14px; cursor: pointer; margin-top: 10px; }
+    label { display: block; font-weight: bold; font-size: 14px; margin: 14px 0 4px; color: #1f3a5f; }
+    textarea { width: 100%; min-height: 220px; padding: 10px; font-size: 14px; box-sizing: border-box; font-family: inherit; }
+    textarea.edit { min-height: 180px; font-family: Consolas, monospace; font-size: 13px; }
+    button { background: #2a7f8e; color: #fff; border: 0; padding: 10px 18px; border-radius: 6px; font-size: 14px; cursor: pointer; margin-top: 8px; }
     button:disabled { opacity: .6; cursor: wait; }
     #error { color: #b91c1c; margin-top: 8px; }
     .item { border: 1px solid #d5dde6; border-left-width: 5px; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
@@ -27,6 +30,7 @@
     .note { font-size: 12px; color: #6b7280; margin-top: 10px; }
     ol { padding-left: 20px; }
     li { margin-bottom: 6px; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -45,9 +49,23 @@
       <h2>Review</h2>
       <div id="result">Your review will appear here.</div>
     </section>
+    <section class="wide" id="draft" hidden>
+      <h2>Draft (editable)</h2>
+      <p class="note">Built only from Confirmed items. Anything unresolved says "To be confirmed". Edit freely, then copy.</p>
+      <label for="brief">Project brief</label>
+      <textarea class="edit" id="brief"></textarea>
+      <button data-copy="brief">Copy brief</button>
+      <label for="checklist">Deliverables checklist</label>
+      <textarea class="edit" id="checklist"></textarea>
+      <button data-copy="checklist">Copy checklist</button>
+      <label for="questions">Questions for the client</label>
+      <textarea class="edit" id="questions"></textarea>
+      <button data-copy="questions">Copy questions</button>
+    </section>
   </main>
   <script>
     const LABELS = { confirmed: "Confirmed", unclear: "Unclear", missing: "Missing" };
+    const TBC = "To be confirmed";
 
     function el(tag, cls, text) {
       const e = document.createElement(tag);
@@ -85,6 +103,55 @@
       }
     }
 
+    function section(title, items) {
+      if (items.length === 0) return title + ":\n- " + TBC + "\n\n";
+      return title + ":\n" + items.map(i => "- " + i.point + ' ("' + i.quote + '")').join("\n") + "\n\n";
+    }
+
+    function buildDraft(data) {
+      const confirmed = data.items.filter(i => i.status === "confirmed");
+      const open = data.items.filter(i => i.status !== "confirmed");
+      const by = c => confirmed.filter(i => i.category === c);
+
+      let brief = "PROJECT BRIEF (DRAFT)\n\n";
+      brief += 'Original request:\n"' + data.original + '"\n\n';
+      brief += section("Deliverables", by("deliverable"));
+      brief += section("Features", by("feature"));
+      brief += section("Constraints", by("constraint"));
+      brief += section("Dates / deadline", by("date"));
+      brief += section("Responsibilities", by("responsibility"));
+      brief += "Definition of done:\n- " + TBC + "\n\n";
+      brief += "Still to be confirmed with the client:\n";
+      brief += open.length ? open.map(i => "- " + i.point + " (" + LABELS[i.status].toLowerCase() + "): " + TBC).join("\n") : "- Nothing flagged";
+      document.getElementById("brief").value = brief;
+
+      const todo = confirmed.filter(i => i.category === "deliverable" || i.category === "feature");
+      let list = "DELIVERABLES CHECKLIST\n\n";
+      list += todo.length ? todo.map(i => "[ ] " + i.point).join("\n") : "[ ] " + TBC;
+      if (open.length) list += "\n\n" + open.map(i => "[ ] " + TBC + ": " + i.point).join("\n");
+      document.getElementById("checklist").value = list;
+
+      const qs = (data.questions || []).map((q, n) => (n + 1) + ". [" + (q.priority || "").toUpperCase() + "] " + q.question);
+      document.getElementById("questions").value = qs.length ? qs.join("\n") : "No questions needed.";
+
+      document.getElementById("draft").hidden = false;
+    }
+
+    document.querySelectorAll("[data-copy]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const area = document.getElementById(btn.dataset.copy);
+        const old = btn.textContent;
+        try {
+          await navigator.clipboard.writeText(area.value);
+        } catch (e) {
+          area.select();
+          document.execCommand("copy");
+        }
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = old; }, 1500);
+      });
+    });
+
     document.getElementById("analyze").addEventListener("click", async () => {
       const btn = document.getElementById("analyze");
       const text = document.getElementById("request").value;
@@ -101,6 +168,7 @@
         const data = await res.json();
         if (!res.ok) { err.textContent = data.error || "Something went wrong."; return; }
         render(data);
+        buildDraft(data);
       } catch (e) {
         err.textContent = "Could not reach the server.";
       } finally {
