@@ -5,31 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BriefReady</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 0; background: #f5f7fa; color: #1f2937; }
-    header { background: #1f3a5f; color: #fff; padding: 16px 24px; }
-    header h1 { margin: 0; font-size: 22px; }
-    header p { margin: 4px 0 0; font-size: 14px; opacity: .85; }
-    main { display: flex; gap: 16px; padding: 16px 24px; flex-wrap: wrap; align-items: flex-start; }
-    section { flex: 1 1 380px; background: #fff; border: 1px solid #d5dde6; border-radius: 8px; padding: 16px; }
-    section.wide { flex: 1 1 100%; }
-    h2 { margin-top: 0; font-size: 16px; color: #1f3a5f; }
-    h3 { font-size: 14px; margin: 16px 0 6px; color: #1f3a5f; }
-    label { display: block; font-weight: bold; font-size: 14px; margin: 14px 0 4px; color: #1f3a5f; }
-    textarea { width: 100%; min-height: 220px; padding: 10px; font-size: 14px; box-sizing: border-box; font-family: inherit; }
-    textarea.edit { min-height: 180px; font-family: Consolas, monospace; font-size: 13px; }
-    button { background: #2a7f8e; color: #fff; border: 0; padding: 10px 18px; border-radius: 6px; font-size: 14px; cursor: pointer; margin-top: 8px; }
-    button:disabled { opacity: .6; cursor: wait; }
-    #error { color: #b91c1c; margin-top: 8px; }
-    .item { border: 1px solid #d5dde6; border-left-width: 5px; border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
-    .item.confirmed { border-left-color: #15803d; }
-    .item.unclear { border-left-color: #b45309; }
-    .item.missing { border-left-color: #b91c1c; }
-    .badge { display: inline-block; font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; margin-right: 6px; background: #eef3f8; }
-    .cat { font-size: 12px; color: #6b7280; }
-    .quote { font-style: italic; color: #374151; margin-top: 4px; font-size: 13px; }
-    .note { font-size: 12px; color: #6b7280; margin-top: 10px; }
-    ol { padding-left: 20px; }
-    li { margin-bottom: 6px; }
+    :root { --purple: #6d28d9; --pink: #ec4899; --orange: #f97316; --teal: #0d9488; --ink: #1e1b4b; --muted: #6b7280; --bg: #fdf4ff; }
+    * { box-sizing: border-box; }
+    body { font-family: "Trebuchet MS", "Segoe UI", system-ui, Arial, sans-serif; margin: 0; background: var(--bg); background-image: radial-gradient(circle at 10% 10%, #fce7f3 0, transparent 35%), radial-gradient(circle at 90% 20%, #e0e7ff 0, transparent 35%); color: var(--ink); line-height: 1.5; }
+    header { background: linear-gradient(120deg, var(--purple) 0%, var(--pink) 55%, var(--orange) 100%); color: #fff; padding: 34px max(24px, calc((100vw - 1100px) / 2)); border-radius: 0 0 36px 36px; box-shadow: 0 8px 24px rgba(109, 40, 217, .25); }
+    header h1 { margin: 0; font-size: 34px; letter-spacing: .5px; }
+    header h1::before { content: "\2728 "; }
+    header p { margin: 8px 0 0; font-size: 16px; opacity: .95; }
+    main { max-width: 1100px; margin: 0 auto; display: flex; gap: 22px; padding: 28px 24px; flex-wrap: wrap; align-items: flex-start; }
+    section { flex: 1 1 380px; background: #fff; border: 2px solid #f5d0fe; border-radius: 22px; padding: 24px; box-shadow: 0 8px 20px rgba(236, 72, 153, .12); }
+    section.wide { flex: 1 1 100%; border-color: #c7d2fe; box-shadow: 0 8px 20px rgba(109, 40, 217, .12); }
+    h2 { margin: 0 0 14px; font-size: 20px; color: var(--purple); }
+    h3 { font-size: 14px; margin: 22px 0 10px; color: var(--pink); text-transform: uppercase; letter-spacing: .8px; }
+    label { display: block; font-weight: 700; font-size: 14px; margin: 18px 0 6px; color: var(--purple); }
+    textarea { width: 100%; min-height: 220px; padding: 14px; font-size: 14px; font-family: inherit; border: 2px solid #e9d5ff; border-radius: 16px; resize: vertical; background: #fffaff; color: var(--ink); }
+    textarea:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 0 4px rgba(236, 72, 153, .2); }
+    textarea.edit { min-height: 180px; font-family: Consolas, monospace; font-size: 13px; background: #faf5ff; }
+    button { background: linear-gradient(120deg, var(--purple), var(--pink)); color: #fff; border: 0; padding: 12px 24px; border-radius: 999px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 12px; box-shadow: 0 4px 12px rgba(109, 40, 217, .3); transition: transform .15s, box-shadow .15s; }
+    button:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 18px rgba(109, 40, 217, .35); }
+    button:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+    button:disabled { opacity: .6; cursor: wait; transform: none; }
+    #error { color: #be123c; margin-top: 12px; font-weight: 700; }
+    .item { border: 2px solid #e5e7eb; border-left-width: 8px; border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; }
+    .item.confirmed { border-color: #bbf7d0; border-left-color: #16a34a; background: #f0fdf4; }
+    .item.unclear { border-color: #fde68a; border-left-color: #f59e0b; background: #fffbeb; }
+    .item.missing { border-color: #fecdd3; border-left-color: #e11d48; background: #fff1f2; }
+    .badge { display: inline-block; font-size: 12px; font-weight: 800; padding: 3px 12px; border-radius: 999px; margin-right: 8px; }
+    .item.confirmed .badge { background: #16a34a; color: #fff; }
+    .item.confirmed .badge::before { content: "\2705  "; }
+    .item.unclear .badge { background: #f59e0b; color: #1f2937; }
+    .item.unclear .badge::before { content: "\1F914  "; }
+    .item.missing .badge { background: #e11d48; color: #fff; }
+    .item.missing .badge::before { content: "\2753  "; }
+    .cat { font-size: 12px; color: var(--muted); margin-top: 3px; text-transform: capitalize; }
+    .quote { font-style: italic; color: #374151; margin-top: 8px; font-size: 13px; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, .8); border-left: 3px solid var(--pink); }
+    .note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+    ol { padding-left: 24px; }
+    li { margin-bottom: 8px; }
     [hidden] { display: none !important; }
   </style>
 </head>
